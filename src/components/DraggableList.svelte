@@ -6,7 +6,7 @@
 
   interface tProps<Data, Value> {
     content: Snippet<[Data]>;
-    list: Array<{data: Data; value: Value}>;
+    list: Array<{data: Data; value: Value; isHidden?: boolean}>;
     setList: (values: Value[]) => unknown;
   }
 
@@ -47,7 +47,11 @@
 
 <ul use:addSortable>
   {#each props.list as item}
-    <li class="item" data-draggable-value={item.value}>
+    <li
+      class="item"
+      class:hidden-fund={item.isHidden ?? false}
+      data-draggable-value={item.value}
+    >
       {@render props.content(item.data)}
       <img
         src={EImage.Drag}
@@ -91,6 +95,16 @@
     gap: 30px;
     align-items: center;
     padding: 15px 20px;
+
+    &:hover {
+      --item-actions-opacity: 1;
+      --item-actions-visibility: visible;
+    }
+  }
+
+  li.hidden-fund {
+    border-color: rgb(140 70 70);
+    box-shadow: 0 0 10px rgb(180 60 60 / 55%);
   }
 
   .drag {

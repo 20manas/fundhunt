@@ -438,26 +438,28 @@
 
   {#if showLifetime && $statsAPI.data.findIndex(item => item.period === 'all-time') !== -1}
     <h2>All-time {metricTitles[selectedMetric]}</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Date Range</th>
-          <th>Value</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each ($statsAPI.data.find(item => item.period === 'all-time')?.list ?? []).filter(
-          row => !hiddenFundValues.has(row.value),
-        ) as row}
+    <div class="table-wrapper">
+      <table class="all-time-table">
+        <thead>
           <tr>
-            <td>{row.title}</td>
-            <td>{row.startDate} to {row.endDate}</td>
-            <td>{isNotNullish(row.data) && formatMetric(selectedMetric)(row.data)} </td>
+            <th>Name</th>
+            <th>Date Range</th>
+            <th>Value</th>
           </tr>
-        {/each}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {#each ($statsAPI.data.find(item => item.period === 'all-time')?.list ?? []).filter(
+            row => !hiddenFundValues.has(row.value),
+          ) as row}
+            <tr>
+              <td>{row.title}</td>
+              <td>{row.startDate} to {row.endDate}</td>
+              <td>{isNotNullish(row.data) && formatMetric(selectedMetric)(row.data)} </td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
   {/if}
 
   {#each $statsAPI.data.filter(item => item.period !== 'all-time') as stats}
@@ -516,9 +518,17 @@
   }
 
   hr {
+    width: 100vw;
     height: 1px;
-    background-color: white;
+    flex-shrink: 0;
+    margin-left: calc(50% - 50vw);
+    background-color: rgba(255, 255, 255, 0.5);
     border: none;
+  }
+
+  .table-wrapper {
+    max-width: 100%;
+    overflow-x: auto;
   }
 
   table {
@@ -537,6 +547,12 @@
     text-align: left;
   }
 
+  @media (hover: hover) {
+    .all-time-table tbody tr:hover {
+      background-color: #ffffff20;
+    }
+  }
+
   header {
     margin-bottom: 20px;
     display: flex;
@@ -547,21 +563,21 @@
 
     p {
       font-style: italic;
-      width: 250px;
+      width: 300px;
       color: lightgrey;
 
       @include mixins.for-mobile {
-        width: 180px;
+        width: 200px;
         font-size: 12px;
       }
     }
   }
 
   .logo {
-    width: 200px;
+    width: 80px;
 
     @include mixins.for-mobile {
-      width: 150px;
+      width: 40px;
     }
   }
 

@@ -13,6 +13,7 @@
   import * as Ri from 'radashi';
 
   import {min, max, average, median, stdDev} from '$lib/aggregates';
+  import {canHover} from '$lib/dom';
   import {waitForPaint} from '$lib/events';
   import {formatMetric} from '$lib/format';
   import {isNotNull, isNull} from '$lib/type';
@@ -106,6 +107,8 @@
   let formatValue = $derived(formatMetric(props.metric));
 
   const setHoveredFund = (fundId: string | null) => {
+    if (!canHover()) return;
+
     hoveredFundId = fundId;
   };
 
@@ -337,38 +340,40 @@
 {#if props.showAggregates && isNotNull(timeRange)}
   <div class="container">
     <h3>Aggregate Stats of {props.title} ({timeRange.from} to {timeRange.to})</h3>
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          {#if props.showLatestStats}
-            <th>Latest</th>
-          {/if}
-          <th>Min</th>
-          <th>Average</th>
-          <th>Median</th>
-          <th>Max</th>
-          <th>Std Dev</th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each visibleData as row, index}
-          {@const rawData = getRawDataForStats(row.data, timeRange)}
-          <tr onmouseenter={() => setHoveredFund(row.value)} onmouseleave={() => setHoveredFund(null)}>
-            <td><span class="fund-color" style="--color: {colors[index]}"></span>{row.title}</td>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
             {#if props.showLatestStats}
-              {@const latestData = getLatestDataForStats(row.data, timeRange)}
-              <td>{isNotNull(latestData) ? `${formatAgg(latestData.value)} (${latestData.date})` : 'N / A'}</td>
+              <th>Latest</th>
             {/if}
-            <td>{formatAgg(min(rawData))} </td>
-            <td>{formatAgg(average(rawData))} </td>
-            <td>{formatAgg(median(rawData))} </td>
-            <td>{formatAgg(max(rawData))} </td>
-            <td>{formatAgg(stdDev(rawData))} </td>
+            <th>Min</th>
+            <th>Average</th>
+            <th>Median</th>
+            <th>Max</th>
+            <th>Std Dev</th>
           </tr>
-        {/each}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {#each visibleData as row, index}
+            {@const rawData = getRawDataForStats(row.data, timeRange)}
+            <tr onmouseenter={() => setHoveredFund(row.value)} onmouseleave={() => setHoveredFund(null)}>
+              <td><span class="fund-color" style="--color: {colors[index]}"></span>{row.title}</td>
+              {#if props.showLatestStats}
+                {@const latestData = getLatestDataForStats(row.data, timeRange)}
+                <td>{isNotNull(latestData) ? `${formatAgg(latestData.value)} (${latestData.date})` : 'N / A'}</td>
+              {/if}
+              <td>{formatAgg(min(rawData))} </td>
+              <td>{formatAgg(average(rawData))} </td>
+              <td>{formatAgg(median(rawData))} </td>
+              <td>{formatAgg(max(rawData))} </td>
+              <td>{formatAgg(stdDev(rawData))} </td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
   </div>
 {/if}
 
@@ -377,6 +382,16 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
+    max-width: 100%;
+  }
+
+  .table-wrapper {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
   }
 
   .time-range {
@@ -408,8 +423,10 @@
     padding: 10px;
   }
 
-  tbody tr:hover {
-    background-color: #ffffff20;
+  @media (hover: hover) {
+    tbody tr:hover {
+      background-color: #ffffff20;
+    }
   }
 
   td {

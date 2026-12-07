@@ -221,7 +221,11 @@
 
 <DraggableList
   content={DraggableListContent}
-  list={getSelectedFunds(Array.from(selectedFundValues)).map(f => ({data: f, value: f.value}))}
+  list={getSelectedFunds(Array.from(selectedFundValues)).map(f => ({
+    data: f,
+    value: f.value,
+    isHidden: hiddenFundValues.has(f.value),
+  }))}
   setList={(list: string[]) => {
     if (list.length < selectedFundValues.size) {
       for (const item of selectedFundValues.values()) {
@@ -315,8 +319,8 @@
     background: none;
     padding: 0;
     cursor: pointer;
-    opacity: 0;
-    visibility: hidden;
+    opacity: var(--item-actions-opacity, 0);
+    visibility: var(--item-actions-visibility, hidden);
     transition: opacity 150ms ease;
 
     &.visibility-selected {
@@ -332,10 +336,5 @@
       width: 100%;
       height: 100%;
     }
-  }
-
-  .draggable-list-content:hover .visibility-toggle {
-    opacity: 1;
-    visibility: visible;
   }
 </style>

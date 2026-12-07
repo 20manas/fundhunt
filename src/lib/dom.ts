@@ -1,3 +1,5 @@
+export const canHover = () => window.matchMedia('(hover: hover)').matches;
+
 export const clickOutside = (element: Element, callback: () => unknown) => {
   const onClick = (event: MouseEvent) => {
     if (!element.contains(event.target as Node)) {
