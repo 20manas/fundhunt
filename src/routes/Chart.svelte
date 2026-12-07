@@ -75,11 +75,19 @@
     if (props.syncDateRange && isNotNull(range)) props.setSyncedDateRange(range);
   };
 
+  const formatMonthYear = (date: string) => dayjs(date).format('MMM YYYY');
+
+  const toMonthInputValue = (date: string) => dayjs(date).format('YYYY-MM');
+
+  const getEndOfMonthDate = (monthValue: string) => dayjs(`${monthValue}-01`).endOf('month').format('YYYY-MM-DD');
+
   const updateTimeRangeBoundary = (boundary: 'from' | 'to', value: string) => {
-    if (isNull(timeRange)) return;
+    if (isNull(timeRange) || value === '') return;
+
+    const date = getEndOfMonthDate(value);
 
     updateTimeRange(
-      boundary === 'from' ? {...timeRange, from: value} : {...timeRange, to: value},
+      boundary === 'from' ? {...timeRange, from: date} : {...timeRange, to: date},
     );
   };
 
@@ -319,14 +327,14 @@
 {#if isNotNull(timeRange)}
   <div class="time-range">
     <input
-      type="date"
-      value={timeRange.from}
+      type="month"
+      value={toMonthInputValue(timeRange.from)}
       onchange={event => updateTimeRangeBoundary('from', event.currentTarget.value)}
     />
     <input
-      type="date"
+      type="month"
       class="end-date"
-      value={timeRange.to}
+      value={toMonthInputValue(timeRange.to)}
       onchange={event => updateTimeRangeBoundary('to', event.currentTarget.value)}
     />
     <button
@@ -339,7 +347,9 @@
 {/if}
 {#if props.showAggregates && isNotNull(timeRange)}
   <div class="container">
-    <h3>Aggregate Stats of {props.title} ({timeRange.from} to {timeRange.to})</h3>
+    <h3>
+      Aggregate Stats of {props.title} ({formatMonthYear(timeRange.from)} to {formatMonthYear(timeRange.to)})
+    </h3>
     <div class="table-wrapper">
       <table>
         <thead>
@@ -362,7 +372,7 @@
               <td><span class="fund-color" style="--color: {colors[index]}"></span>{row.title}</td>
               {#if props.showLatestStats}
                 {@const latestData = getLatestDataForStats(row.data, timeRange)}
-                <td>{isNotNull(latestData) ? `${formatAgg(latestData.value)} (${latestData.date})` : 'N / A'}</td>
+                <td>{isNotNull(latestData) ? `${formatAgg(latestData.value)} (${formatMonthYear(latestData.date)})` : 'N / A'}</td>
               {/if}
               <td>{formatAgg(min(rawData))} </td>
               <td>{formatAgg(average(rawData))} </td>
@@ -399,7 +409,7 @@
     gap: 10px;
   }
 
-  input[type='date'] {
+  input[type='month'] {
     border: none;
     padding: 10px;
     background-color: #3cb49baa;
