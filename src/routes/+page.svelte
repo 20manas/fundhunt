@@ -82,6 +82,18 @@
     defaultValue: false,
   });
 
+  const showLatestStatsQuery = queryParam('lateststat', {
+    encode: (show: boolean) => (show ? 'true' : undefined),
+    decode: (str: string | null) => str === 'true',
+    defaultValue: false,
+  });
+
+  const syncDateRangeQuery = queryParam('syncdates', {
+    encode: (show: boolean) => (show ? 'true' : undefined),
+    decode: (str: string | null) => str === 'true',
+    defaultValue: false,
+  });
+
   const riskFreeReturnQuery = queryParam('rfr', {
     encode: (value: number) => (value !== DEFAULT_RISK_FREE_RETURN ? value.toString() : undefined),
     decode: (str: string | null) => (typeof str === 'string' ? parseFloat(str) : null),
@@ -106,8 +118,8 @@
 
   let showAggregates = $state(get(showAggregatesQuery));
   let showLifetime = $state(get(showLifetimeQuery));
-  let showLatestStats = $state(false);
-  let syncDateRange = $state(false);
+  let showLatestStats = $state(get(showLatestStatsQuery));
+  let syncDateRange = $state(get(syncDateRangeQuery));
   let syncedDateRange = $state<{from: string; to: string} | null>(null);
 
   const setSyncedDateRange = (range: {from: string; to: string}) => {
@@ -179,6 +191,14 @@
 
   $effect(() => {
     $showLifetimeQuery = showLifetime;
+  });
+
+  $effect(() => {
+    $showLatestStatsQuery = showLatestStats;
+  });
+
+  $effect(() => {
+    $syncDateRangeQuery = syncDateRange;
   });
 
   $effect(() => {
