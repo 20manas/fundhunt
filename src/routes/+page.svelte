@@ -106,6 +106,7 @@
 
   let showAggregates = $state(get(showAggregatesQuery));
   let showLifetime = $state(get(showLifetimeQuery));
+  let showLatestStats = $state(false);
   let syncDateRange = $state(false);
   let syncedDateRange = $state<{from: string; to: string} | null>(null);
 
@@ -395,6 +396,12 @@
         }}>Also Show Total / All-time Values for Selected Metric</Checkbox
       >
       <Checkbox
+        isChecked={showLatestStats}
+        onChange={isChecked => {
+          showLatestStats = isChecked;
+        }}>Also Show Latest Month Stats Separately In Table</Checkbox
+      >
+      <Checkbox
         isChecked={syncDateRange}
         onChange={isChecked => {
           syncDateRange = isChecked;
@@ -431,6 +438,7 @@
     <article class="chart-container">
       <Chart
         {showAggregates}
+        {showLatestStats}
         {syncDateRange}
         {syncedDateRange}
         {setSyncedDateRange}

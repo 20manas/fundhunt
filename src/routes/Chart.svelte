@@ -50,6 +50,7 @@
     title: string;
     metric: EMetric;
     showAggregates: boolean;
+    showLatestStats: boolean;
     data: Array<TFund & {data: TDerivedValue[]}>;
     syncDateRange: boolean;
     syncedDateRange: {from: string; to: string} | null;
@@ -291,6 +292,15 @@
       })
       .map(item => item.value as number);
 
+  const getLatestDataForStats = (data: TDerivedValue[], timeRange: {from: string; to: string}) =>
+    data.reduce<TDerivedValue | null>((latest, item) => {
+      if (isNull(item.value)) return latest;
+
+      const date = dayjs(item.date);
+
+      return !date.isBefore(dayjs(timeRange.from)) && !date.isAfter(dayjs(timeRange.to)) ? item : latest;
+    }, null);
+
   const formatAgg = (agg: number | null) => {
     if (isNull(agg)) return 'N / A';
 
@@ -329,6 +339,9 @@
       <thead>
         <tr>
           <th>Name</th>
+          {#if props.showLatestStats}
+            <th>Latest</th>
+          {/if}
           <th>Min</th>
           <th>Average</th>
           <th>Median</th>
@@ -337,10 +350,14 @@
         </tr>
       </thead>
       <tbody>
-        {#each props.data as row}
+        {#each props.data as row, index}
           {@const rawData = getRawDataForStats(row.data, timeRange)}
           <tr onmouseenter={() => setHoveredFund(row.value)} onmouseleave={() => setHoveredFund(null)}>
-            <td>{row.title}</td>
+            <td><span class="fund-color" style="--color: {colors[index]}"></span>{row.title}</td>
+            {#if props.showLatestStats}
+              {@const latestData = getLatestDataForStats(row.data, timeRange)}
+              <td>{isNotNull(latestData) ? `${formatAgg(latestData.value)} (${latestData.date})` : 'N / A'}</td>
+            {/if}
             <td>{formatAgg(min(rawData))} </td>
             <td>{formatAgg(average(rawData))} </td>
             <td>{formatAgg(median(rawData))} </td>
@@ -395,5 +412,14 @@
 
   td {
     padding: 10px;
+  }
+
+  .fund-color {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin-right: 8px;
+    display: inline-block;
+    background-color: var(--color);
   }
 </style>
