@@ -9,11 +9,11 @@
   import Radio from '$components/Radio.svelte';
   import {DEFAULT_RISK_FREE_RETURN} from '$lib/constants';
   import {runOnIdle} from '$lib/events';
-  import {formatMetric} from '$lib/format';
   import {isNotNullish, isNull} from '$lib/type';
   import {EFundType, type TFund} from '$types/funds';
   import {EMetric} from '$types/metrics';
 
+  import AllTimeTable from './AllTimeTable.svelte';
   import Chart from './Chart.svelte';
   import FundSelector from './FundSelector.svelte';
   import {getIndexFundList} from './funds.svelte';
@@ -168,6 +168,8 @@
   const statsRequestDataStore = toStore(() => statsRequestDataDeferred);
   const statsAPI = getStats(statsRequestDataStore);
   let isStatsAPIInitialized = $state(false);
+
+  const allTimeList = $derived($statsAPI.data.find(item => item.period === 'all-time')?.list ?? []);
 
   let mfTitles = $state<Array<{value: string; title: string}>>([]);
 
@@ -436,30 +438,8 @@
     <hr />
   </div>
 
-  {#if showLifetime && $statsAPI.data.findIndex(item => item.period === 'all-time') !== -1}
-    <h2>All-time {metricTitles[selectedMetric]}</h2>
-    <div class="table-wrapper">
-      <table class="all-time-table">
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Date Range</th>
-            <th>Value</th>
-          </tr>
-        </thead>
-        <tbody>
-          {#each ($statsAPI.data.find(item => item.period === 'all-time')?.list ?? []).filter(
-            row => !hiddenFundValues.has(row.value),
-          ) as row}
-            <tr>
-              <td>{row.title}</td>
-              <td>{row.startDate} to {row.endDate}</td>
-              <td>{isNotNullish(row.data) && formatMetric(selectedMetric)(row.data)} </td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-    </div>
+  {#if showLifetime && allTimeList.length > 0}
+    <AllTimeTable title={metricTitles[selectedMetric]} metric={selectedMetric} data={allTimeList} {hiddenFundValues} />
   {/if}
 
   {#each $statsAPI.data.filter(item => item.period !== 'all-time') as stats}
@@ -524,33 +504,6 @@
     margin-left: calc(50% - 50vw);
     background-color: rgba(255, 255, 255, 0.5);
     border: none;
-  }
-
-  .table-wrapper {
-    max-width: 100%;
-    overflow-x: auto;
-  }
-
-  table {
-    @include mixins.for-desktop {
-      min-width: 600px;
-    }
-
-    @include mixins.for-mobile {
-      width: 100%;
-    }
-  }
-
-  th,
-  td {
-    padding: 10px;
-    text-align: left;
-  }
-
-  @media (hover: hover) {
-    .all-time-table tbody tr:hover {
-      background-color: #ffffff20;
-    }
   }
 
   header {

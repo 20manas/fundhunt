@@ -12,10 +12,12 @@
   } from 'lightweight-charts';
   import * as Ri from 'radashi';
 
+  import SortableTh from '$components/SortableTh.svelte';
   import {min, max, average, median, stdDev} from '$lib/aggregates';
   import {canHover} from '$lib/dom';
   import {waitForPaint} from '$lib/events';
   import {formatMetric} from '$lib/format';
+  import {compareForSort, toggleSortDirection, type TSortDirection} from '$lib/sort';
   import {isNotNull, isNull} from '$lib/type';
   import type {TFund} from '$types/funds';
   import {EMetric} from '$types/metrics';
@@ -86,9 +88,7 @@
 
     const date = getEndOfMonthDate(value);
 
-    updateTimeRange(
-      boundary === 'from' ? {...timeRange, from: date} : {...timeRange, to: date},
-    );
+    updateTimeRange(boundary === 'from' ? {...timeRange, from: date} : {...timeRange, to: date});
   };
 
   const setChartTimeRange = Ri.debounce({delay: 200}, (range: IRange<Time> | null) => {
@@ -319,6 +319,89 @@
 
     return formatValue(agg);
   };
+
+  type tAggregateSortKey = 'index' | 'name' | 'latest' | 'min' | 'average' | 'median' | 'max' | 'stdDev';
+
+  interface tAggregateRow {
+    index: number;
+    fund: TFund & {data: TDerivedValue[]};
+    color: string;
+    latest: TDerivedValue | null;
+    min: number | null;
+    average: number | null;
+    median: number | null;
+    max: number | null;
+    stdDev: number | null;
+  }
+
+  let aggregateSortKey = $state<tAggregateSortKey | null>(null);
+  let aggregateSortDirection = $state<TSortDirection>('asc');
+
+  const toggleAggregateSort = (key: tAggregateSortKey) => {
+    if (aggregateSortKey === key) {
+      aggregateSortDirection = toggleSortDirection(aggregateSortDirection);
+    } else {
+      aggregateSortKey = key;
+      aggregateSortDirection = 'asc';
+    }
+  };
+
+  const aggregateColumns = $derived.by((): Array<{label: string; key: tAggregateSortKey}> => {
+    const columns: Array<{label: string; key: tAggregateSortKey}> = [
+      {label: '#', key: 'index'},
+      {label: 'Name', key: 'name'},
+    ];
+
+    if (props.showLatestStats) columns.push({label: 'Latest', key: 'latest'});
+
+    columns.push(
+      {label: 'Min', key: 'min'},
+      {label: 'Average', key: 'average'},
+      {label: 'Median', key: 'median'},
+      {label: 'Max', key: 'max'},
+      {label: 'Std Dev', key: 'stdDev'},
+    );
+
+    return columns;
+  });
+
+  const aggregateRows = $derived.by((): tAggregateRow[] => {
+    const range = timeRange;
+
+    if (isNull(range)) return [];
+
+    return visibleData.map((fund, index) => {
+      const rawData = getRawDataForStats(fund.data, range);
+
+      return {
+        index,
+        fund,
+        color: colors[index],
+        latest: getLatestDataForStats(fund.data, range),
+        min: min(rawData),
+        average: average(rawData),
+        median: median(rawData),
+        max: max(rawData),
+        stdDev: stdDev(rawData),
+      };
+    });
+  });
+
+  const sortedAggregateRows = $derived.by(() => {
+    const key = aggregateSortKey;
+
+    if (isNull(key) || (key === 'latest' && !props.showLatestStats)) return aggregateRows;
+
+    const direction = aggregateSortDirection;
+
+    return [...aggregateRows].sort((a, b) => {
+      if (key === 'index') return compareForSort(a.index, b.index, direction);
+      if (key === 'name') return compareForSort(a.fund.title, b.fund.title, direction);
+      if (key === 'latest') return compareForSort(a.latest?.value, b.latest?.value, direction);
+
+      return compareForSort(a[key], b[key], direction);
+    });
+  });
 </script>
 
 <h2>{props.title}</h2>
@@ -354,31 +437,35 @@
       <table>
         <thead>
           <tr>
-            <th>Name</th>
-            {#if props.showLatestStats}
-              <th>Latest</th>
-            {/if}
-            <th>Min</th>
-            <th>Average</th>
-            <th>Median</th>
-            <th>Max</th>
-            <th>Std Dev</th>
+            {#each aggregateColumns as column}
+              <SortableTh
+                label={column.label}
+                isSorted={aggregateSortKey === column.key}
+                direction={aggregateSortDirection}
+                onSort={() => {
+                  toggleAggregateSort(column.key);
+                }}
+              />
+            {/each}
           </tr>
         </thead>
         <tbody>
-          {#each visibleData as row, index}
-            {@const rawData = getRawDataForStats(row.data, timeRange)}
-            <tr onmouseenter={() => setHoveredFund(row.value)} onmouseleave={() => setHoveredFund(null)}>
-              <td><span class="fund-color" style="--color: {colors[index]}"></span>{row.title}</td>
+          {#each sortedAggregateRows as row}
+            <tr onmouseenter={() => setHoveredFund(row.fund.value)} onmouseleave={() => setHoveredFund(null)}>
+              <td>{row.index + 1}</td>
+              <td><span class="fund-color" style="--color: {row.color}"></span>{row.fund.title}</td>
               {#if props.showLatestStats}
-                {@const latestData = getLatestDataForStats(row.data, timeRange)}
-                <td>{isNotNull(latestData) ? `${formatAgg(latestData.value)} (${formatMonthYear(latestData.date)})` : 'N / A'}</td>
+                <td>
+                  {isNotNull(row.latest)
+                    ? `${formatAgg(row.latest.value)} (${formatMonthYear(row.latest.date)})`
+                    : 'N / A'}
+                </td>
               {/if}
-              <td>{formatAgg(min(rawData))} </td>
-              <td>{formatAgg(average(rawData))} </td>
-              <td>{formatAgg(median(rawData))} </td>
-              <td>{formatAgg(max(rawData))} </td>
-              <td>{formatAgg(stdDev(rawData))} </td>
+              <td>{formatAgg(row.min)}</td>
+              <td>{formatAgg(row.average)}</td>
+              <td>{formatAgg(row.median)}</td>
+              <td>{formatAgg(row.max)}</td>
+              <td>{formatAgg(row.stdDev)}</td>
             </tr>
           {/each}
         </tbody>
@@ -426,11 +513,6 @@
 
   h3 {
     text-align: center;
-  }
-
-  th {
-    text-align: left;
-    padding: 10px;
   }
 
   @media (hover: hover) {
