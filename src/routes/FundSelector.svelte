@@ -14,6 +14,7 @@
   interface tProps {
     mfTitles: Array<{value: string; title: string}>;
     setOrderedFunds: (funds: TFund[]) => unknown;
+    setHiddenFundValues: (values: Set<string>) => unknown;
   }
 
   let props: tProps = $props();
@@ -98,6 +99,7 @@
   let selectedFundValues = $state<Set<string>>(new SvelteSet(defaultValues)); // managed by dropdown
   let selectedFundValuesOrdered = $state<string[]>(defaultValues); // ordered list managed by draggable list
   let selectedFundsMap = $state<Map<string, TFund>>(new SvelteMap(defaultFunds.map(f => [f.value, f])));
+  let hiddenFundValues = $state<Set<string>>(new SvelteSet());
 
   const getSelectedFunds = (selectedFundValues: string[]) =>
     selectedFundValues.map(f => selectedFundsMap.get(f)).filter(isNotUndefined);
@@ -123,11 +125,19 @@
         i--;
       }
     }
+
+    for (const value of hiddenFundValues) {
+      if (!selectedFundValues.has(value)) hiddenFundValues.delete(value);
+    }
   });
 
   $effect(() => {
     $queryParamsList = getSelectedFunds(selectedFundValuesOrdered);
     props.setOrderedFunds(getSelectedFunds(selectedFundValuesOrdered));
+  });
+
+  $effect(() => {
+    props.setHiddenFundValues(new Set(hiddenFundValues));
   });
 
   $effect(() => {
@@ -161,6 +171,15 @@
   <div class="draggable-list-content">
     {@render Tag(fund.type)}
     {fund.title}
+    <button
+      class="visibility-toggle"
+      class:visibility-selected={hiddenFundValues.has(fund.value)}
+      aria-label={hiddenFundValues.has(fund.value) ? 'Show fund in charts and tables' : 'Hide fund from charts and tables'}
+      title={hiddenFundValues.has(fund.value) ? 'Show in charts and tables' : 'Hide from charts and tables'}
+      onmousedown={() => {
+        hiddenFundValues.has(fund.value) ? hiddenFundValues.delete(fund.value) : hiddenFundValues.add(fund.value);
+      }}><img src="/hide.svg" alt="" /></button
+    >
   </div>
 {/snippet}
 
@@ -286,5 +305,37 @@
     display: flex;
     gap: 10px;
     align-items: center;
+  }
+
+  .visibility-toggle {
+    margin-left: auto;
+    width: 16px;
+    height: 16px;
+    border: none;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 150ms ease;
+
+    &.visibility-selected {
+      opacity: 1;
+      visibility: visible;
+
+      img {
+        filter: brightness(0) invert(1);
+      }
+    }
+
+    img {
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  .draggable-list-content:hover .visibility-toggle {
+    opacity: 1;
+    visibility: visible;
   }
 </style>

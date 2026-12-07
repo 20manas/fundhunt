@@ -52,6 +52,7 @@
     showAggregates: boolean;
     showLatestStats: boolean;
     data: Array<TFund & {data: TDerivedValue[]}>;
+    hiddenFundValues: Set<string>;
     syncDateRange: boolean;
     syncedDateRange: {from: string; to: string} | null;
     setSyncedDateRange: (range: {from: string; to: string}) => void;
@@ -65,6 +66,7 @@
   let timeRange = $state<{from: string; to: string} | null>(null);
   let hoveredFundId = $state<string | null>(null);
   let isApplyingSyncedDateRange = false;
+  let visibleData = $derived(props.data.filter(fund => !props.hiddenFundValues.has(fund.value)));
 
   const updateTimeRange = (range: {from: string; to: string} | null) => {
     timeRange = range;
@@ -310,7 +312,7 @@
 
 <h2>{props.title}</h2>
 <Legend metric={props.metric} data={legendData} {hoveredFundId} onHover={setHoveredFund} />
-<div use:addChart={props.data}></div>
+<div use:addChart={visibleData}></div>
 {#if isNotNull(timeRange)}
   <div class="time-range">
     <input
@@ -350,7 +352,7 @@
         </tr>
       </thead>
       <tbody>
-        {#each props.data as row, index}
+        {#each visibleData as row, index}
           {@const rawData = getRawDataForStats(row.data, timeRange)}
           <tr onmouseenter={() => setHoveredFund(row.value)} onmouseleave={() => setHoveredFund(null)}>
             <td><span class="fund-color" style="--color: {colors[index]}"></span>{row.title}</td>

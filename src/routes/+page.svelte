@@ -123,6 +123,7 @@
   let marInput = $state(get(marQuery).toString());
 
   let orderedFunds = $state<TFund[]>([]);
+  let hiddenFundValues = $state<Set<string>>(new Set());
 
   let selectedBenchmark = $derived<TFund | null>(
     $fundListAPI.data?.find(item => item.value === $selectedBenchmarkValueQuery) ?? null,
@@ -217,6 +218,9 @@
     {mfTitles}
     setOrderedFunds={(funds: TFund[]) => {
       orderedFunds = funds;
+    }}
+    setHiddenFundValues={(values: Set<string>) => {
+      hiddenFundValues = values;
     }}
   />
 
@@ -423,7 +427,9 @@
         </tr>
       </thead>
       <tbody>
-        {#each $statsAPI.data.find(item => item.period === 'all-time')?.list ?? [] as row}
+        {#each ($statsAPI.data.find(item => item.period === 'all-time')?.list ?? []).filter(
+          row => !hiddenFundValues.has(row.value),
+        ) as row}
           <tr>
             <td>{row.title}</td>
             <td>{row.startDate} to {row.endDate}</td>
@@ -442,6 +448,7 @@
         {syncDateRange}
         {syncedDateRange}
         {setSyncedDateRange}
+        {hiddenFundValues}
         metric={selectedMetric}
         title={`${stats.period}-Year Rolling ${metricTitles[selectedMetric]}`}
         data={stats.list}
