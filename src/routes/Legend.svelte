@@ -4,6 +4,7 @@
   import {EMetric} from '$types/metrics';
 
   interface tItem {
+    id: string;
     name: string;
     color: string;
     value: number | null;
@@ -12,13 +13,18 @@
   interface tProps {
     metric: EMetric;
     data: tItem[];
+    hoveredFundId: string | null;
+    onHover: (fundId: string | null) => void;
   }
 
   let props: tProps = $props();
 </script>
 
 {#snippet Item(item: tItem)}
-  <li>
+  <li
+    class:dimmed={props.hoveredFundId !== null && props.hoveredFundId !== item.id}
+    onmouseenter={() => props.onHover(item.id)}
+    onmouseleave={() => props.onHover(null)}>
     <div class="container">
       <span class="color" style="--color: {item.color}"></span>
       <span class="fund-name" title={item.name}>{item.name}</span>
@@ -49,6 +55,11 @@
     border-right: none;
     min-width: 100px;
     max-width: 300px;
+    transition: opacity 150ms ease;
+
+    &.dimmed {
+      opacity: 0.2;
+    }
   }
 
   .color {

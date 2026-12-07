@@ -54,10 +54,12 @@
   }
 
   let props: tProps = $props();
-  let legendData = $state<Array<{name: string; color: string; value: number | null}>>([]);
+  let legendData = $state<Array<{id: string; name: string; color: string; value: number | null}>>([]);
   let chartObj: IChartApi | null = null;
   let seriesList: Array<ISeriesApi<'Area'>> = [];
+  let seriesStyles: Array<{id: string; color: string}> = [];
   let timeRange = $state<{from: string; to: string} | null>(null);
+  let hoveredFundId = $state<string | null>(null);
 
   const setChartTimeRange = Ri.debounce({delay: 200}, (range: IRange<Time> | null) => {
     if (isNull(range)) {
@@ -73,6 +75,10 @@
   });
 
   let formatValue = $derived(formatMetric(props.metric));
+
+  const setHoveredFund = (fundId: string | null) => {
+    hoveredFundId = fundId;
+  };
 
   // const isMobile = isMobileHook();
 
@@ -153,6 +159,7 @@
     const addData = (data: tProps['data']) => {
       seriesList.forEach(series => chart.removeSeries(series));
       seriesList = [];
+      seriesStyles = [];
 
       data.forEach((fund, i) => {
         const color = colors[i];
@@ -175,13 +182,16 @@
         newSeries.setData(fund.data.map(item => ({time: item.date, value: item.value ?? 0, customValues: {color}})));
 
         seriesList.push(newSeries);
+        seriesStyles.push({id: fund.value, color});
       });
 
       legendData = data.map((fund, i) => ({
+        ...seriesStyles[i],
         name: fund.title,
-        color: colors[i],
         value: null,
       }));
+
+      updateSeriesOpacity();
     };
 
     addData(data);
@@ -203,6 +213,20 @@
       },
     };
   };
+
+  const updateSeriesOpacity = () => {
+    seriesList.forEach((series, index) => {
+      const style = seriesStyles[index];
+      const opacity = hoveredFundId === null || style?.id === hoveredFundId ? '' : '33';
+
+      series.applyOptions({lineColor: `${style?.color}${opacity}`});
+    });
+  };
+
+  $effect(() => {
+    hoveredFundId;
+    updateSeriesOpacity();
+  });
 
   $effect(() => {
     if (isNull(chartObj) || isNull(timeRange)) return;
@@ -234,7 +258,7 @@
 </script>
 
 <h2>{props.title}</h2>
-<Legend metric={props.metric} data={legendData} />
+<Legend metric={props.metric} data={legendData} {hoveredFundId} onHover={setHoveredFund} />
 <div use:addChart={props.data}></div>
 {#if isNotNull(timeRange)}
   <div class="time-range">
@@ -265,7 +289,7 @@
       <tbody>
         {#each props.data as row}
           {@const rawData = getRawDataForStats(row.data, timeRange)}
-          <tr>
+          <tr onmouseenter={() => setHoveredFund(row.value)} onmouseleave={() => setHoveredFund(null)}>
             <td>{row.title}</td>
             <td>{formatAgg(min(rawData))} </td>
             <td>{formatAgg(average(rawData))} </td>
