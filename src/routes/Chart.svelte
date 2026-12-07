@@ -51,6 +51,9 @@
     metric: EMetric;
     showAggregates: boolean;
     data: Array<TFund & {data: TDerivedValue[]}>;
+    syncDateRange: boolean;
+    syncedDateRange: {from: string; to: string} | null;
+    setSyncedDateRange: (range: {from: string; to: string}) => void;
   }
 
   let props: tProps = $props();
@@ -60,18 +63,41 @@
   let seriesStyles: Array<{id: string; color: string}> = [];
   let timeRange = $state<{from: string; to: string} | null>(null);
   let hoveredFundId = $state<string | null>(null);
+  let isApplyingSyncedDateRange = false;
+
+  const updateTimeRange = (range: {from: string; to: string} | null) => {
+    timeRange = range;
+
+    if (props.syncDateRange && isNotNull(range)) props.setSyncedDateRange(range);
+  };
+
+  const updateTimeRangeBoundary = (boundary: 'from' | 'to', value: string) => {
+    if (isNull(timeRange)) return;
+
+    updateTimeRange(
+      boundary === 'from' ? {...timeRange, from: value} : {...timeRange, to: value},
+    );
+  };
 
   const setChartTimeRange = Ri.debounce({delay: 200}, (range: IRange<Time> | null) => {
     if (isNull(range)) {
-      timeRange = null;
+      updateTimeRange(null);
 
       return;
     }
 
-    timeRange = {
+    const nextRange = {
       from: range.from.toString(),
       to: range.to.toString(),
     };
+
+    if (isApplyingSyncedDateRange) {
+      isApplyingSyncedDateRange = false;
+
+      return;
+    }
+
+    updateTimeRange(nextRange);
   });
 
   let formatValue = $derived(formatMetric(props.metric));
@@ -229,12 +255,27 @@
   });
 
   $effect(() => {
+    if (!props.syncDateRange || isNull(timeRange) || isNotNull(props.syncedDateRange)) return;
+
+    props.setSyncedDateRange(timeRange);
+  });
+
+  $effect(() => {
+    const range = props.syncedDateRange;
+
+    if (!props.syncDateRange || isNull(range) || (range.from === timeRange?.from && range.to === timeRange?.to)) return;
+
+    isApplyingSyncedDateRange = true;
+    timeRange = range;
+  });
+
+  $effect(() => {
     if (isNull(chartObj) || isNull(timeRange)) return;
 
     const timeScale = chartObj.timeScale();
     const chartRange = timeScale.getVisibleRange();
 
-    if (timeRange.from === chartRange?.from && timeRange.to === chartRange.to) return;
+    if (timeRange.from === chartRange?.from.toString() && timeRange.to === chartRange?.to.toString()) return;
 
     timeScale.setVisibleRange(timeRange);
   });
@@ -262,8 +303,17 @@
 <div use:addChart={props.data}></div>
 {#if isNotNull(timeRange)}
   <div class="time-range">
-    <input type="date" bind:value={timeRange.from} />
-    <input type="date" class="end-date" bind:value={timeRange.to} />
+    <input
+      type="date"
+      value={timeRange.from}
+      onchange={event => updateTimeRangeBoundary('from', event.currentTarget.value)}
+    />
+    <input
+      type="date"
+      class="end-date"
+      value={timeRange.to}
+      onchange={event => updateTimeRangeBoundary('to', event.currentTarget.value)}
+    />
     <button
       class="button"
       onclick={() => {

@@ -106,6 +106,14 @@
 
   let showAggregates = $state(get(showAggregatesQuery));
   let showLifetime = $state(get(showLifetimeQuery));
+  let syncDateRange = $state(false);
+  let syncedDateRange = $state<{from: string; to: string} | null>(null);
+
+  const setSyncedDateRange = (range: {from: string; to: string}) => {
+    if (syncedDateRange?.from === range.from && syncedDateRange.to === range.to) return;
+
+    syncedDateRange = range;
+  };
 
   let riskFreeReturn = $state(get(riskFreeReturnQuery));
   let riskFreeReturnInput = $state(get(riskFreeReturnQuery).toString());
@@ -386,6 +394,13 @@
           showLifetime = isChecked;
         }}>Also Show Total / All-time Values for Selected Metric</Checkbox
       >
+      <Checkbox
+        isChecked={syncDateRange}
+        onChange={isChecked => {
+          syncDateRange = isChecked;
+          syncedDateRange = null;
+        }}>Sync date range for all charts</Checkbox
+      >
     </div>
     <hr />
   </div>
@@ -416,6 +431,9 @@
     <article class="chart-container">
       <Chart
         {showAggregates}
+        {syncDateRange}
+        {syncedDateRange}
+        {setSyncedDateRange}
         metric={selectedMetric}
         title={`${stats.period}-Year Rolling ${metricTitles[selectedMetric]}`}
         data={stats.list}
