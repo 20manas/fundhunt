@@ -52,6 +52,7 @@
 
     input:checked ~ & {
       border-color: #3cb49b;
+      background-color: white;
     }
 
     .inner-circle {

@@ -27,6 +27,9 @@
   const addSortable = (element: HTMLElement) => {
     const sortable = new Sortable(element, {
       draggable: 'li.item',
+      delay: {
+        touch: 250,
+      },
       sortAnimation: {
         duration: 300,
       },
@@ -47,11 +50,7 @@
 
 <ul use:addSortable>
   {#each props.list as item}
-    <li
-      class="item"
-      class:hidden-fund={item.isHidden ?? false}
-      data-draggable-value={item.value}
-    >
+    <li class="item" class:hidden-fund={item.isHidden ?? false} data-draggable-value={item.value}>
       {@render props.content(item.data)}
       <img
         src={EImage.Drag}

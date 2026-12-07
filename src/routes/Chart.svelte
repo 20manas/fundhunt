@@ -498,12 +498,14 @@
 
   input[type='month'] {
     border: none;
+    border-bottom: 3px solid #3cb49b;
     padding: 10px;
-    background-color: #3cb49baa;
-    border-radius: 20px;
+    background: none;
 
     @include mixins.for-mobile {
       padding: 5px;
+      max-width: 120px;
+      font-size: 12px;
     }
 
     &.end-date {

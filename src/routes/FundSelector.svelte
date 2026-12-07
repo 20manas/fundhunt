@@ -315,6 +315,7 @@
     margin-left: auto;
     width: 16px;
     height: 16px;
+    flex-shrink: 0;
     border: none;
     background: none;
     padding: 0;
@@ -322,6 +323,11 @@
     opacity: var(--item-actions-opacity, 0);
     visibility: var(--item-actions-visibility, hidden);
     transition: opacity 150ms ease;
+
+    @include mixins.for-mobile {
+      opacity: 1;
+      visibility: visible;
+    }
 
     &.visibility-selected {
       opacity: 1;
